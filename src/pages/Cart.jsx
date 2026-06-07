@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatPrice } from "../utils/formatPrice";
 import { useCart } from "../context/CartContext";
 import { useUser } from "../context/UserContext";
@@ -5,17 +6,41 @@ import { useUser } from "../context/UserContext";
 const Cart = () => {
   const { cart, increase, decrease, total } = useCart();
   const { token } = useUser();
+  const [orderSuccess, setOrderSuccess] = useState(false);
+
+  const handleCheckout = async () => {
+    try {
+      const res = await fetch("http://localhost:5001/api/checkouts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ cart }),
+      });
+      if (!res.ok) throw new Error("Error al procesar el pago");
+      setOrderSuccess(true);
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
 
   return (
     <div className="container mt-4" style={{ maxWidth: "600px" }}>
       <div style={{ border: "2px solid #8b9a3a", borderRadius: "8px", padding: "24px", backgroundColor: "#fff" }}>
         <h5 className="mb-4">Detalles del pedido:</h5>
 
-        {cart.length === 0 && (
+        {orderSuccess && (
+          <div className="alert alert-success">
+            ¡Pedido realizado con éxito! Gracias por tu compra.
+          </div>
+        )}
+
+        {cart.length === 0 && !orderSuccess && (
           <p className="text-muted text-center">No hay productos en el carrito.</p>
         )}
 
-        {cart.map((item) => (
+        {!orderSuccess && cart.map((item) => (
           <div
             key={item.id}
             className="d-flex align-items-center mb-3"
@@ -52,15 +77,19 @@ const Cart = () => {
           </div>
         ))}
 
-        <hr />
-        <h5 className="mt-3">Total: ${formatPrice(total)}</h5>
-        <button
-          className="btn btn-primary mt-2"
-          disabled={!token}
-          onClick={() => {}}
-        >
-          Pagar
-        </button>
+        {!orderSuccess && (
+          <>
+            <hr />
+            <h5 className="mt-3">Total: ${formatPrice(total)}</h5>
+            <button
+              className="btn btn-primary mt-2"
+              disabled={!token}
+              onClick={handleCheckout}
+            >
+              Pagar
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
